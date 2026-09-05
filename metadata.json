@@ -1,0 +1,6 @@
+{
+  "name": "ÔN TẬP KIẾN THỨC TOÁN 8 KÌ I",
+  "description": "Ứng dụng ôn tập trắc nghiệm kiến thức Toán 8 Học kì I - Bộ sách Kết nối tri thức với cuộc sống. Biên soạn bởi Thầy giáo Ths. Phạm Ngọc Thái.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
