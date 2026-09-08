@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import { QuizResult } from '../types';
 import { getRankDetails } from '../components/CertificateCard';
+import { CHAPTERS } from '../data/chapters';
 
 /**
  * Formats seconds into "X phút Y giây"
@@ -55,17 +56,32 @@ function getLevelName(level: string): string {
  * Translates chapter scope to Vietnamese
  */
 function getChapterScope(chapterId: string): string {
+  if (!chapterId || chapterId === 'all') {
+    return 'Toàn bộ 5 chương kì I';
+  }
+  if (chapterId.includes(',')) {
+    const ids = chapterId.split(',').map(s => s.trim()).filter(Boolean);
+    return ids
+      .map(id => {
+        const match = CHAPTERS.find(c => c.id === id);
+        return match ? match.shortTitle : id;
+      })
+      .join(', ');
+  }
   switch (chapterId) {
-    case 'all':
-      return 'Toàn bộ 5 chương kì I';
+    case 'chuong-1':
     case 'chuong1':
       return 'Chương I: Đa thức';
+    case 'chuong-2':
     case 'chuong2':
       return 'Chương II: Hằng đẳng thức';
+    case 'chuong-3':
     case 'chuong3':
       return 'Chương III: Tứ giác';
+    case 'chuong-4':
     case 'chuong4':
       return 'Chương IV: Định lí Thalès';
+    case 'chuong-5':
     case 'chuong5':
       return 'Chương V: Dữ liệu & Biểu đồ';
     default:

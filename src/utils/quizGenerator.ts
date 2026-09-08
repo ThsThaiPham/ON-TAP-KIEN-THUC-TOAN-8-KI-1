@@ -12,11 +12,24 @@ export function shuffleArray<T>(array: T[]): T[] {
   return result;
 }
 
-export function filterAvailableQuestions(chapterId: string, lessonId: string, level: LevelFilter): Question[] {
+export function filterAvailableQuestions(
+  chapterId: string | string[],
+  lessonId: string,
+  level: LevelFilter
+): Question[] {
+  let targetChapterIds: string[] = [];
+  if (Array.isArray(chapterId)) {
+    targetChapterIds = chapterId;
+  } else if (chapterId && chapterId !== 'all') {
+    targetChapterIds = chapterId.split(',').map(s => s.trim()).filter(Boolean);
+  }
+
   return QUESTION_BANK.filter(q => {
     // Check chapter
-    if (chapterId !== 'all' && q.chapterId !== chapterId) {
-      return false;
+    if (targetChapterIds.length > 0 && !targetChapterIds.includes('all')) {
+      if (!targetChapterIds.includes(q.chapterId)) {
+        return false;
+      }
     }
     // Check lesson
     if (lessonId !== 'all' && q.lessonId && q.lessonId !== lessonId) {
@@ -31,13 +44,17 @@ export function filterAvailableQuestions(chapterId: string, lessonId: string, le
 }
 
 export function generateQuiz(config: QuizConfig): Question[] {
-  let pool = filterAvailableQuestions(config.chapterId, config.lessonId, config.level);
+  const chapterScope = config.chapterIds && config.chapterIds.length > 0
+    ? config.chapterIds
+    : config.chapterId;
+
+  let pool = filterAvailableQuestions(chapterScope, config.lessonId, config.level);
 
   // Fallback if strictly filtered pool has fewer questions than requested
   if (pool.length < config.questionCount) {
     if (config.lessonId !== 'all') {
-      // expand to whole chapter
-      pool = filterAvailableQuestions(config.chapterId, 'all', config.level);
+      // expand to whole chapter(s)
+      pool = filterAvailableQuestions(chapterScope, 'all', config.level);
     }
     if (pool.length < config.questionCount && config.chapterId !== 'all') {
       // expand to all chapters
@@ -45,7 +62,7 @@ export function generateQuiz(config: QuizConfig): Question[] {
     }
     if (pool.length < config.questionCount && config.level !== 'tong_hop') {
       // expand to all levels
-      pool = filterAvailableQuestions(config.chapterId, 'all', 'tong_hop');
+      pool = filterAvailableQuestions(chapterScope, 'all', 'tong_hop');
     }
   }
 

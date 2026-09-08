@@ -13,10 +13,20 @@ import {
   FileCheck2,
   FileSpreadsheet,
   History,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { QuizConfig, LevelFilter } from '../types';
 import { CHAPTERS } from '../data/chapters';
 import { filterAvailableQuestions } from '../utils/quizGenerator';
+
+const CHAPTER_META: Record<string, { badge: string; color: string }> = {
+  'chuong-1': { badge: 'Đại số', color: 'text-blue-700 bg-blue-50 border-blue-200' },
+  'chuong-2': { badge: 'Đại số', color: 'text-indigo-700 bg-indigo-50 border-indigo-200' },
+  'chuong-3': { badge: 'Hình học', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+  'chuong-4': { badge: 'Hình học', color: 'text-teal-700 bg-teal-50 border-teal-200' },
+  'chuong-5': { badge: 'Thống kê', color: 'text-amber-700 bg-amber-50 border-amber-200' },
+};
 
 interface SetupScreenProps {
   onStartQuiz: (config: QuizConfig) => void;
@@ -35,7 +45,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 }) => {
   const [name, setName] = useState<string>(savedName || '');
   const [grade, setGrade] = useState<string>(savedGrade || '8A');
-  const [selectedChapterId, setSelectedChapterId] = useState<string>('all');
+  const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>(['all']);
   const [selectedLessonId, setSelectedLessonId] = useState<string>('all');
   const [level, setLevel] = useState<LevelFilter>('tong_hop');
   const [questionCount, setQuestionCount] = useState<number>(20);
@@ -43,23 +53,113 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(30);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
-  // Lessons of current chapter
-  const currentLessons = useMemo(() => {
-    if (selectedChapterId === 'all') return [];
-    const chap = CHAPTERS.find(c => c.id === selectedChapterId);
-    return chap ? chap.lessons : [];
-  }, [selectedChapterId]);
+  const isAllChaptersSelected =
+    selectedChapterIds.includes('all') ||
+    selectedChapterIds.length === CHAPTERS.length;
 
-  // Handle chapter change
-  const handleChapterChange = (chapterId: string) => {
-    setSelectedChapterId(chapterId);
-    setSelectedLessonId('all'); // reset lesson when chapter changes
+  const singleSelectedChapter = useMemo(() => {
+    if (!isAllChaptersSelected && selectedChapterIds.length === 1) {
+      return CHAPTERS.find(c => c.id === selectedChapterIds[0]) || null;
+    }
+    return null;
+  }, [isAllChaptersSelected, selectedChapterIds]);
+
+  // Lessons of current chapter (only when a single chapter is selected)
+  const currentLessons = useMemo(() => {
+    if (!singleSelectedChapter) return [];
+    return singleSelectedChapter.lessons;
+  }, [singleSelectedChapter]);
+
+  // Check if a specific chapter is selected
+  const isChapterSelected = (chapterId: string) => {
+    return isAllChaptersSelected || selectedChapterIds.includes(chapterId);
   };
+
+  // Toggle chapter in multi-selection
+  const toggleChapter = (chapterId: string) => {
+    if (isAllChaptersSelected) {
+      const remaining = CHAPTERS.map(c => c.id).filter(id => id !== chapterId);
+      setSelectedChapterIds(remaining);
+      setSelectedLessonId('all');
+    } else {
+      let updated: string[];
+      if (selectedChapterIds.includes(chapterId)) {
+        updated = selectedChapterIds.filter(id => id !== chapterId);
+        if (updated.length === 0) {
+          updated = ['all'];
+        }
+      } else {
+        updated = [...selectedChapterIds, chapterId];
+        if (updated.length === CHAPTERS.length) {
+          updated = ['all'];
+        }
+      }
+      setSelectedChapterIds(updated);
+      setSelectedLessonId('all');
+    }
+  };
+
+  // Select only this chapter
+  const selectOnlyChapter = (chapterId: string) => {
+    setSelectedChapterIds([chapterId]);
+    setSelectedLessonId('all');
+  };
+
+  // Select presets
+  const selectPreset = (preset: 'all' | 'dai_so' | 'hinh_hoc' | 'thong_ke') => {
+    if (preset === 'all') {
+      setSelectedChapterIds(['all']);
+    } else if (preset === 'dai_so') {
+      setSelectedChapterIds(['chuong-1', 'chuong-2']);
+    } else if (preset === 'hinh_hoc') {
+      setSelectedChapterIds(['chuong-3', 'chuong-4']);
+    } else if (preset === 'thong_ke') {
+      setSelectedChapterIds(['chuong-5']);
+    }
+    setSelectedLessonId('all');
+  };
+
+  const isAlgebraSelected =
+    !isAllChaptersSelected &&
+    selectedChapterIds.length === 2 &&
+    selectedChapterIds.includes('chuong-1') &&
+    selectedChapterIds.includes('chuong-2');
+
+  const isGeometrySelected =
+    !isAllChaptersSelected &&
+    selectedChapterIds.length === 2 &&
+    selectedChapterIds.includes('chuong-3') &&
+    selectedChapterIds.includes('chuong-4');
+
+  const isStatisticsSelected =
+    !isAllChaptersSelected &&
+    selectedChapterIds.length === 1 &&
+    selectedChapterIds.includes('chuong-5');
+
+  const selectedChapterSummary = useMemo(() => {
+    if (isAllChaptersSelected) {
+      return 'Toàn bộ 5 chương Học kì I (Tổng ôn tập)';
+    }
+    return selectedChapterIds
+      .map(id => CHAPTERS.find(c => c.id === id)?.shortTitle || id)
+      .join(', ');
+  }, [isAllChaptersSelected, selectedChapterIds]);
+
+  // Dynamic question counts per chapter for current level
+  const chapterCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    CHAPTERS.forEach(c => {
+      counts[c.id] = filterAvailableQuestions(c.id, 'all', level).length;
+    });
+    return counts;
+  }, [level]);
 
   // Compute available questions count in bank matching filter
   const availableCount = useMemo(() => {
-    return filterAvailableQuestions(selectedChapterId, selectedLessonId, level).length;
-  }, [selectedChapterId, selectedLessonId, level]);
+    const chapterParam = isAllChaptersSelected ? 'all' : selectedChapterIds;
+    const lessonParam = singleSelectedChapter ? selectedLessonId : 'all';
+    return filterAvailableQuestions(chapterParam, lessonParam, level).length;
+  }, [isAllChaptersSelected, selectedChapterIds, singleSelectedChapter, selectedLessonId, level]);
 
   // Calculate default recommended time (1.5 minutes per question)
   const handleCountChange = (count: number) => {
@@ -77,13 +177,28 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     }
     setErrorMessage('');
 
+    const finalChapterId = isAllChaptersSelected
+      ? 'all'
+      : selectedChapterIds.length === 1
+      ? selectedChapterIds[0]
+      : selectedChapterIds.join(',');
+
+    const finalChapterIds = isAllChaptersSelected
+      ? CHAPTERS.map(c => c.id)
+      : selectedChapterIds;
+
+    const finalLessonId = (!isAllChaptersSelected && selectedChapterIds.length === 1) ? selectedLessonId : 'all';
+
     onStartQuiz({
       student: {
         name: name.trim(),
         grade: grade.trim(),
+        fullName: name.trim(),
+        className: grade.trim(),
       },
-      chapterId: selectedChapterId,
-      lessonId: selectedLessonId,
+      chapterId: finalChapterId,
+      chapterIds: finalChapterIds,
+      lessonId: finalLessonId,
       level,
       questionCount,
       enableTimer,
@@ -198,58 +313,181 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           )}
         </div>
 
-        {/* Section 2: Chọn Phạm vi Kiến thức (Chương, Bài) */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2.5 mb-4 text-slate-900 font-bold text-base sm:text-lg">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              <BookOpen className="w-4 h-4" />
+        {/* Section 2: Chọn Chương ôn tập để khởi tạo đề */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base sm:text-lg">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <BookOpen className="w-4 h-4" />
+              </div>
+              <div>
+                <span>2. Chọn Chương ôn tập để khởi tạo đề kiểm tra</span>
+                <p className="text-xs text-slate-500 font-normal mt-0.5">
+                  Nhấp vào từng chương để chọn/bỏ chọn, hoặc chọn nhanh các nhóm chương bên dưới
+                </p>
+              </div>
             </div>
-            <span>2. Phạm vi kiến thức ôn tập</span>
+
+            {/* Quick selection presets */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs text-slate-500 font-medium hidden md:inline">Chọn nhanh:</span>
+              <button
+                type="button"
+                onClick={() => selectPreset('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  isAllChaptersSelected
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                Tất cả 5 chương
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPreset('dai_so')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  isAlgebraSelected
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                Đại số (C.I + C.II)
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPreset('hinh_hoc')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  isGeometrySelected
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                Hình học (C.III + C.IV)
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPreset('thong_ke')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  isStatisticsSelected
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                Thống kê (C.V)
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-4">
-            {/* Chọn Chương */}
-            <div>
-              <label htmlFor="chapter-select" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                Chọn Chương ôn tập:
+          {/* 5 Interactive Chapter Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {CHAPTERS.map((ch, idx) => {
+              const selected = isChapterSelected(ch.id);
+              const qCount = chapterCounts[ch.id] || 0;
+              const meta = CHAPTER_META[ch.id] || {
+                badge: 'Toán 8',
+                color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+              };
+
+              return (
+                <div
+                  key={ch.id}
+                  onClick={() => toggleChapter(ch.id)}
+                  className={`p-4 rounded-xl border transition-all relative flex flex-col justify-between cursor-pointer select-none ${
+                    selected
+                      ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/25 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-[10px] px-2 py-0.5 rounded-md font-extrabold uppercase border ${meta.color}`}>
+                          {meta.badge}
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-500 uppercase">
+                          Chương {['I', 'II', 'III', 'IV', 'V'][idx]}
+                        </span>
+                      </div>
+                      <div className="shrink-0">
+                        {selected ? (
+                          <CheckSquare className="w-5 h-5 text-emerald-600" />
+                        ) : (
+                          <Square className="w-5 h-5 text-slate-300" />
+                        )}
+                      </div>
+                    </div>
+
+                    <h4 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2 mb-2">
+                      {ch.title}
+                    </h4>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-500">
+                    <span>{ch.lessons.length} bài học</span>
+                    <span className="font-semibold text-slate-700">{qCount} câu hỏi</span>
+                  </div>
+
+                  {/* Single chapter focus button */}
+                  <div className="mt-2 pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        selectOnlyChapter(ch.id);
+                      }}
+                      className={`text-[11px] font-semibold hover:underline ${
+                        selectedChapterIds.length === 1 && selectedChapterIds[0] === ch.id
+                          ? 'text-emerald-700 font-bold'
+                          : 'text-slate-500 hover:text-emerald-700'
+                      }`}
+                    >
+                      {selectedChapterIds.length === 1 && selectedChapterIds[0] === ch.id
+                        ? '✓ Đang chọn duy nhất'
+                        : 'Chỉ chọn chương này'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Chapter selection summary info */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-bold text-slate-700">Chương đang chọn:</span>
+              <span className="text-emerald-800 font-bold">
+                {selectedChapterSummary}
+              </span>
+            </div>
+            <div className="text-slate-600 shrink-0">
+              Sẵn sàng: <strong className="text-emerald-700 font-bold">{availableCount} câu hỏi</strong> phù hợp
+            </div>
+          </div>
+
+          {/* Specific Lesson Selector (if single chapter is selected) */}
+          {singleSelectedChapter && currentLessons.length > 0 && (
+            <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 space-y-2 animate-in fade-in duration-200">
+              <label htmlFor="lesson-select" className="block text-xs font-bold text-blue-950 uppercase tracking-wider">
+                Chọn Bài học chi tiết trong &quot;{singleSelectedChapter.shortTitle}&quot;:
               </label>
               <select
-                id="chapter-select"
-                value={selectedChapterId}
-                onChange={e => handleChapterChange(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-hidden transition-all text-sm font-medium text-slate-900 bg-white"
+                id="lesson-select"
+                value={selectedLessonId}
+                onChange={e => setSelectedLessonId(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-hidden transition-all text-sm font-medium text-slate-900 bg-white"
               >
-                <option value="all">📚 Tất cả các chương (Tổng ôn tập Học kì I - 5 Chương)</option>
-                {CHAPTERS.map(ch => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.title}
+                <option value="all">📖 Toàn bộ các bài học trong chương này</option>
+                {currentLessons.map(les => (
+                  <option key={les.id} value={les.id}>
+                    {les.title}
                   </option>
                 ))}
               </select>
+              <p className="text-[11px] text-blue-800/80 italic">
+                * Thầy/Cô có thể chọn kiểm tra riêng một bài cụ thể hoặc ôn tập toàn bộ chương.
+              </p>
             </div>
-
-            {/* Chọn Bài (nếu đã chọn chương cụ thể) */}
-            {selectedChapterId !== 'all' && currentLessons.length > 0 && (
-              <div className="pt-2">
-                <label htmlFor="lesson-select" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                  Chọn Bài học cụ thể:
-                </label>
-                <select
-                  id="lesson-select"
-                  value={selectedLessonId}
-                  onChange={e => setSelectedLessonId(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-hidden transition-all text-sm font-medium text-slate-900 bg-white"
-                >
-                  <option value="all">📖 Toàn bộ các bài học trong chương này</option>
-                  {currentLessons.map(les => (
-                    <option key={les.id} value={les.id}>
-                      {les.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Section 3: Chọn Mức độ nhận thức */}

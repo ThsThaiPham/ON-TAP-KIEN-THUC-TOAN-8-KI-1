@@ -36,7 +36,8 @@ export interface StudentInfo {
 
 export interface QuizConfig {
   student: StudentInfo;
-  chapterId: string; // 'all' or specific chapter id
+  chapterId: string; // 'all' or specific chapter id, or comma-separated
+  chapterIds?: string[]; // list of selected chapter ids
   lessonId: string; // 'all' or specific lesson id
   level: LevelFilter;
   questionCount: number; // up to 50
