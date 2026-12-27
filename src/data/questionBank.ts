@@ -1,6 +1,7 @@
 import { Question } from '../types';
+import { buildFullQuestionBank } from './generators';
 
-export const QUESTION_BANK: Question[] = [
+const BASE_QUESTION_BANK: Question[] = [
   // ==========================================
   // CHƯƠNG I: ĐA THỨC
   // ==========================================
@@ -1487,7 +1488,7 @@ export const QUESTION_BANK: Question[] = [
       'Không có tứ giác nào có 3 góc tù'
     ],
     correctAnswer: 0,
-    explanation: 'Tổng 4 góc là $360^\\circ$. Nếu có 3 góc nhọn (mỗi góc $< 90^\\circ$) thì tổng 3 góc $< 270^\\circ$, suy ra góc thứ tư $= 360^\\circ - (\\text{tổng 3 góc}) > 360^\\circ - 270^\\circ = 90^\\circ$ (là góc tù).'
+    explanation: 'Tổng 4 góc là $360^\\circ$. Nếu có 3 góc nhọn (mỗi góc $< 90^\\circ$) thì tổng 3 góc $< 270^\\circ$, suy ra góc thứ tư lớn hơn $360^\\circ - 270^\\circ = 90^\\circ$ (là góc tù).'
   },
   {
     id: 'q3-21',
@@ -1772,7 +1773,7 @@ export const QUESTION_BANK: Question[] = [
       '$120^\\circ$'
     ],
     correctAnswer: 0,
-    explanation: 'Tổng hai góc trong $\\widehat{C} + \\widehat{D} = 360^\\circ - (70^\\circ + 80^\\circ) = 210^\\circ$.\nMỗi góc ngoài bù với góc trong: $\\widehat{C}_{ngoài} + \\widehat{D}_{ngoài} = (180^\\circ - \\widehat{C}) + (180^\\circ - \\widehat{D}) = 360^\\circ - (\\widehat{C} + \\widehat{D}) = 360^\\circ - 210^\\circ = 150^\\circ$.'
+    explanation: 'Tổng hai góc trong $\\widehat{C} + \\widehat{D} = 360^\\circ - (70^\\circ + 80^\\circ) = 210^\\circ$.\nMỗi góc ngoài bù với góc trong kề nó, nên tổng hai góc ngoài tại $C$ và $D$ bằng $(180^\\circ - \\widehat{C}) + (180^\\circ - \\widehat{D}) = 360^\\circ - (\\widehat{C} + \\widehat{D}) = 360^\\circ - 210^\\circ = 150^\\circ$.'
   },
   {
     id: 'q3-26',
@@ -1985,5 +1986,8 @@ export const QUESTION_BANK: Question[] = [
     explanation: '$ED$ là đường trung bình của $\\Delta ABC \\Rightarrow ED // BC$ và $ED = \\frac{1}{2}BC$.\n$IK$ là đường trung bình của $\\Delta GBC \\Rightarrow IK // BC$ và $IK = \\frac{1}{2}BC$.\nSuy ra $ED // IK$ và $ED = IK$. Vậy tứ giác $EDKI$ là hình bình hành.'
   }
 ];
+
+export const QUESTION_BANK: Question[] = buildFullQuestionBank(BASE_QUESTION_BANK);
+
 
 

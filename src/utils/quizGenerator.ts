@@ -74,7 +74,7 @@ export function generateQuiz(config: QuizConfig): Question[] {
 
     const count = Math.min(config.questionCount, pool.length);
     const nbTarget = Math.round(count * 0.4);
-    const thTarget = Math.round(count * 0.4);
+    const thTarget = Math.round(count * 0.3);
     const vdTarget = count - nbTarget - thTarget;
 
     const selected: Question[] = [];

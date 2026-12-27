@@ -522,7 +522,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 {level === 'tong_hop' && <CheckCircle className="w-4 h-4 text-amber-600" />}
               </div>
               <p className="text-xs text-slate-600">
-                Chuẩn cấu trúc thi: 40% Nhận biết, 40% Thông hiểu, 20% Vận dụng.
+                Chuẩn cấu trúc thi (tỉ lệ 4:3:3): 40% Nhận biết, 30% Thông hiểu, 30% Vận dụng.
               </p>
             </button>
 
